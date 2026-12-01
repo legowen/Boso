@@ -28,7 +28,7 @@ import { MONSTER_TYPES, BOSS_TYPES } from '../data/monsters.js';
 import { WORLD_MAP_LAYOUT, REGION_TITLE_KEYS } from '../data/worldmap.js';
 import { ITEMS, ITEM_KEYS } from '../data/items.js';
 import { QUESTS } from '../data/quests.js';
-import { STORY } from '../data/story.js';
+import { STORY, storyTrackFor } from '../data/story.js';
 import { BOSS_RESPAWN } from '../data/bossRespawn.js';
 import { TRAVEL_ROUTES } from '../data/travel.js';
 import HugGuardian from '../entities/HugGuardian.js';
@@ -1630,9 +1630,10 @@ export default class GameScene extends Phaser.Scene {
     overlay.fillRect(-cam.width / 2, -cam.height / 2, cam.width, cam.height);
     this.pauseMenu.add(overlay);
 
-    // Menu box
+    // Menu box (a slot keeps its cat for the whole run, so there is no
+    // companion swap here)
     const boxW = 260;
-    const boxH = 320;
+    const boxH = 268;
     const box = this.add.graphics();
     box.fillStyle(0x1A1A2E, 0.95);
     box.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 12);
@@ -1658,7 +1659,6 @@ export default class GameScene extends Phaser.Scene {
     // Menu buttons
     const buttons = [
       { textKey: 'pause.continue', action: () => this.closePauseMenu() },
-      { textKey: 'pause.characterSelect', action: () => this.goToCharacterSelect() },
       { textKey: 'pause.mainMenu', action: () => this.goToMainMenu() },
     ];
 
@@ -1801,14 +1801,6 @@ export default class GameScene extends Phaser.Scene {
       this.openBag();
     }
     if (this.pauseLangPaint) this.pauseLangPaint();
-  }
-
-  goToCharacterSelect() {
-    this.closePauseMenu();
-    this.cameras.main.fadeOut(400, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start(SCENES.CHARACTER_SELECT, { switching: true });
-    });
   }
 
   goToMainMenu() {
@@ -2725,10 +2717,11 @@ export default class GameScene extends Phaser.Scene {
       alpha: 1,
       duration: 2000,
       onComplete: () => {
-        // Show the ending lines one at a time
-        STORY.ending.forEach((lineKey, i) => {
+        // Show this cat's own ending lines one at a time
+        const endingKeys = storyTrackFor(this.characterData.id).ending;
+        endingKeys.forEach((lineKey, i) => {
           this.time.delayedCall(600 + i * 2200, () => {
-            const isLast = i === STORY.ending.length - 1;
+            const isLast = i === endingKeys.length - 1;
             const lineText = this.add.text(w / 2, h * 0.3 + i * 54, t(lineKey, { player: this.playerDisplayName() }), {
               ...pixelFont(isLast ? 20 : 22),
               color: isLast ? '#B9770E' : '#4A3728',

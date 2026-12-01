@@ -32,3 +32,8 @@
 - Context: 브랜치 충돌과 채팅/코드 간 기획 분산
 - Decision: 스토리 1개 = 브랜치 1개 = PR 1개, main 직접 커밋 차단, 기획 문서는 docs/BRIEF·BACKLOG·DECISIONS, 작업 스펙은 docs/specs (gitignore)
 - Consequence: CLAUDE.md는 시스템 설명의 기준으로 유지. GAME_DESIGN.md와 docs/STORY.md(v0.4)는 과거 자료로만 취급
+
+## 2026-12-01 · 슬롯 하나는 한 고양이의 이야기, 진행 중 교체 없음
+- Context: 설이와 보미의 이야기를 따로 진행하고, 상대 고양이를 서로의 이야기에 NPC·보스로 등장시키기로 함. 일시정지 메뉴의 동료 교체는 한 슬롯의 진행(플래그·보스 기록)을 두 고양이가 공유하게 만들어 이와 충돌
+- Decision: 새 게임에서 고른 고양이가 그 슬롯의 주인공으로 고정되고, 일시정지 메뉴의 캐릭터 선택(교체)은 제거. 인트로·엔딩은 `STORY_TRACKS[catId]`(src/data/story.js)의 고양이별 키로 읽음. 세이브 스키마는 v1 그대로
+- Consequence: 기존 세이브는 마지막에 플레이한 고양이로 이어지고, 다른 고양이의 진행 기록은 지우지 않고 남겨 둠. 새 플레이어 캐릭터는 STORY_TRACKS 항목이 필요(validate가 검사). 고양이별 퀘스트·사진 추억·카메오(S-007~S-010)는 이 구조 위에 얹음

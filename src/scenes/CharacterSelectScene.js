@@ -2,7 +2,6 @@
 import Phaser from 'phaser';
 import { SCENES } from '../utils/constants.js';
 import { CHARACTERS } from '../data/characters.js';
-import SaveManager from '../systems/SaveManager.js';
 import { usesTouchControls } from '../ui/TouchControls.js';
 import { pixelFont } from '../i18n/fonts.js';
 import { t } from '../i18n/index.js';
@@ -11,11 +10,10 @@ export default class CharacterSelectScene extends Phaser.Scene {
   constructor() { super(SCENES.CHARACTER_SELECT); }
 
   // slot: chosen on the slot screen for a new run (the slot is created when
-  //   the intro finishes, so backing out never touches it).
-  // switching: pause-menu swap of the active slot's companion in place.
+  //   the intro finishes, so backing out never touches it). The cat picked
+  //   here owns that slot's story for the whole run (no in-run swap).
   init(data) {
     this.slot = data && data.slot ? data.slot : null;
-    this.switching = !!(data && data.switching);
   }
 
   create() {
@@ -52,15 +50,14 @@ export default class CharacterSelectScene extends Phaser.Scene {
       const portraitSize = Math.min(142, cardW - 20, cardH * 0.30);
       const portrait = this.add.image(0, -cardH * (cardH < 310 ? 0.06 : 0.13), `portrait_${character.id}`)
         .setDisplaySize(portraitSize, portraitSize);
-      // A new run starts every cat at Lv.1; only a swap shows saved progress.
-      const progress = this.switching ? SaveManager.getCharacter(character.id) : null;
       const desc = this.add.text(0, cardH * 0.12, t(character.descKey), {
         ...pixelFont(Math.max(9, Math.min(12, cardW / 24))),
         color: '#DAE2D9', align: 'center', lineSpacing: 4, wordWrap: { width: cardW - 14 },
       }).setOrigin(0.5);
+      // Every new run starts at Lv.1.
       const stats = this.add.text(0, cardH * 0.28,
         t('select.stats', {
-          hp: character.stats.hp, atk: character.stats.atk, spd: character.stats.spd, level: progress?.level || 1,
+          hp: character.stats.hp, atk: character.stats.atk, spd: character.stats.spd, level: 1,
         }), {
           ...pixelFont(13), color: accent, align: 'center', lineSpacing: 10,
         }).setOrigin(0.5);
@@ -112,14 +109,6 @@ export default class CharacterSelectScene extends Phaser.Scene {
     this.cameras.main.fadeOut(350);
     const characterData = CHARACTERS[this.selectedIndex];
     this.cameras.main.once('camerafadeoutcomplete', () => {
-      if (this.switching) {
-        // Same slot, same map: just play it as the other cat.
-        const resume = SaveManager.switchCharacter(characterData.id);
-        this.scene.start(SCENES.GAME, {
-          mapKey: resume.mapId, spawnId: resume.spawnId, characterData, freshRun: true,
-        });
-        return;
-      }
       this.scene.start(SCENES.STORY, { characterData, freshRun: true, slot: this.slot });
     });
   }
