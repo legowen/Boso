@@ -19,7 +19,7 @@ import { ITEMS } from '../src/data/items.js';
 import { TRAVEL_ROUTES, AMBUSH_TYPES } from '../src/data/travel.js';
 import { WORLD_MAP_LAYOUT, REGION_TITLE_KEYS } from '../src/data/worldmap.js';
 import { OPTIONAL_TEXTURES } from '../src/data/assets.js';
-import { STORY } from '../src/data/story.js';
+import { STORY, STORY_TRACKS } from '../src/data/story.js';
 import { CHARACTERS } from '../src/data/characters.js';
 import en from '../src/i18n/en.js';
 import ko from '../src/i18n/ko.js';
@@ -395,6 +395,25 @@ for (const [name, value] of Object.entries(BOSS_RESPAWN)) {
   check(alive(defeatedAt, T0 - 60000) === true, 'isBossAlive', 'a defeat stamped in the future (clock set back) must not lock the boss out');
 }
 
+// ===== Check 11c: story tracks — one per playable cat, intro + ending =====
+// A save slot keeps its cat for the whole run, so every cat needs a story
+// of its own and no track may point at a cat that does not exist.
+for (const character of CHARACTERS) {
+  const track = STORY_TRACKS[character.id];
+  check(!!track, `story:${character.id}`, 'playable character has no STORY_TRACKS entry');
+  if (!track) continue;
+  for (const part of ['intro', 'ending']) {
+    check(
+      Array.isArray(track[part]) && track[part].length > 0 && track[part].every((k) => typeof k === 'string' && k.length > 0),
+      `story:${character.id}`,
+      `${part} must be a non-empty list of locale keys`
+    );
+  }
+}
+for (const trackId of Object.keys(STORY_TRACKS)) {
+  check(CHARACTERS.some((c) => c.id === trackId), `story:${trackId}`, 'STORY_TRACKS entry for an unknown character');
+}
+
 // ===== Check 12: regions — every map tagged, region homes exist =====
 for (const [key, map] of Object.entries(MAPS_DATA)) {
   check(
@@ -674,12 +693,15 @@ function collectKeyRefs(value, where, out) {
   collectKeyRefs(AMBUSH_TYPES, 'AMBUSH_TYPES', refs);
   collectKeyRefs(CHARACTERS, 'CHARACTERS', refs);
   Object.values(REGION_TITLE_KEYS).forEach((k, i) => refs.push([`REGION_TITLE_KEYS[${i}]`, k]));
-  // STORY holds nothing but keys (strings, arrays of strings, nested objects)
-  (function walkStory(value, where) {
+  // STORY and STORY_TRACKS hold nothing but keys (strings, arrays of
+  // strings, nested objects)
+  const walkStory = (value, where) => {
     if (typeof value === 'string') refs.push([where, value]);
     else if (Array.isArray(value)) value.forEach((v, i) => walkStory(v, `${where}[${i}]`));
     else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => walkStory(v, `${where}.${k}`));
-  }(STORY, 'STORY'));
+  };
+  walkStory(STORY, 'STORY');
+  walkStory(STORY_TRACKS, 'STORY_TRACKS');
   // Keys derived from ids at runtime
   for (const quest of QUESTS) refs.push([`QUESTS.${quest.id} giver name`, `npc.${quest.giver}.name`]);
   for (const key of Object.keys(BOSS_TYPES)) {

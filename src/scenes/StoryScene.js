@@ -1,11 +1,12 @@
 // src/scenes/StoryScene.js
 // Intro story sequence shown between character select and the game.
-// Displays STORY.intro one line at a time; SPACE/click advances,
-// ESC skips everything, then starts GameScene at the starting map.
+// Displays the chosen cat's own intro (STORY_TRACKS) one line at a time;
+// SPACE/click advances, ESC skips everything, then starts GameScene at the
+// starting map.
 
 import Phaser from 'phaser';
 import { SCENES, UI } from '../utils/constants.js';
-import { STORY } from '../data/story.js';
+import { storyTrackFor } from '../data/story.js';
 import { usesTouchControls } from '../ui/TouchControls.js';
 import { START_MAP } from '../data/maps.js';
 import SaveManager from '../systems/SaveManager.js';
@@ -22,6 +23,7 @@ export default class StoryScene extends Phaser.Scene {
     this.characterData = data && data.characterData ? data.characterData : null;
     this.freshRun = !!(data && data.freshRun);
     this.slot = data && data.slot ? data.slot : null;
+    this.introKeys = storyTrackFor(this.characterData && this.characterData.id).intro;
     this.lineIndex = 0;
     this.isFinishing = false;
     this.fadeTween = null;
@@ -115,7 +117,7 @@ export default class StoryScene extends Phaser.Scene {
     }
     const character = this.characterData && CHARACTERS.find((c) => c.id === this.characterData.id);
     const playerName = character ? t(character.nameKey) : t('story.fallbackName');
-    this.storyText.setText(t(STORY.intro[index], { player: playerName }));
+    this.storyText.setText(t(this.introKeys[index], { player: playerName }));
     this.storyText.setAlpha(0);
     this.fadeTween = this.tweens.add({
       targets: this.storyText,
@@ -133,7 +135,7 @@ export default class StoryScene extends Phaser.Scene {
     this.nextAdvanceAt = now + 300;
 
     this.lineIndex += 1;
-    if (this.lineIndex >= STORY.intro.length) {
+    if (this.lineIndex >= this.introKeys.length) {
       this.finish();
     } else {
       this.showLine(this.lineIndex);

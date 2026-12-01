@@ -159,6 +159,26 @@ test('continue restores map, entry spawn, hp, flags and progress after a "refres
   });
 });
 
+test('a slot saved before the story split resumes as its own cat and keeps the other cat\'s record', async () => {
+  // Older builds let the pause menu swap cats inside one slot, so a slot can
+  // hold progress for both. It now belongs to its characterId only.
+  const { createSlotData, serializeSlot } = await freshModule();
+  const seoliRecord = { level: 4, exp: 9, treats: 30, items: {}, quests: {} };
+  const bomiRecord = { level: 2, exp: 1, treats: 5, items: { cookie: 1 }, quests: {} };
+  const data = createSlotData({
+    slot: 3, characterId: 'bomi', mapId: 'kitchen', spawnId: DEFAULT_SPAWN_ID, hp: 90,
+    characters: { seoli: seoliRecord, bomi: bomiRecord },
+  });
+  const storage = fakeStorage({ [slotKey(3)]: serializeSlot(data) });
+  await withStorage(storage, (SaveManager) => {
+    assert.equal(SaveManager.continueSlot(3).characterId, 'bomi');
+    SaveManager.saveProgress({ mapId: 'livingroom', spawnId: DEFAULT_SPAWN_ID, hp: 80 });
+    const stored = JSON.parse(storage.getItem(slotKey(3)));
+    assert.equal(stored.characterId, 'bomi');
+    assert.deepEqual(stored.characters.seoli, seoliRecord, 'the dormant record is never deleted');
+  });
+});
+
 test('autosave never stores coordinates and ignores a dead hp', async () => {
   const storage = fakeStorage();
   await withStorage(storage, (SaveManager) => {

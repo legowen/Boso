@@ -84,7 +84,10 @@ export function createSlotData({
     hp: hp === undefined ? maxHpFor(id, 1) : hp,
     storyFlags,
     bosses,
-    // Per-slot character progress (level/exp/treats/items/quests per cat).
+    // The slot's cat: fixed for the whole run, since each cat has a story
+    // of its own (data/story.js STORY_TRACKS). `characters` holds that cat's
+    // level/exp/treats/items/quests; saves made before the split may also
+    // keep a dormant record of the other cat, which is left as it is.
     characterId: id,
     characters,
   };
@@ -334,15 +337,6 @@ export default class SaveManager {
     activate(slot, entry.data);
     const { characterId, mapId, spawnId, hp } = entry.data;
     return { characterId, mapId, spawnId, hp };
-  }
-
-  // Swap the active slot's companion in place (pause menu). The new cat
-  // keeps its own saved progress; position resumes at the last entry spawn.
-  static switchCharacter(characterId) {
-    if (!activeData) return null;
-    activeData.characterId = getCharacterDef(characterId).id;
-    persistActive();
-    return { characterId: activeData.characterId, mapId: activeData.mapId, spawnId: activeData.spawnId, hp: null };
   }
 
   // ===== Autosave =====
