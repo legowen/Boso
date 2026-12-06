@@ -63,7 +63,7 @@ boso-rpg/
 │   │   ├── items.js          # ITEMS (consumables: cookie/milk)
 │   │   ├── worldmap.js       # Region-scoped world map layout + REGION_TITLES
 │   │   ├── audio.js          # BGM registry (8 keys, url:null placeholders, graceful fallback)
-│   │   ├── story.js          # Intro/ending/warning/befriend text KEYS ({player} placeholder in the text)
+│   │   ├── story.js          # STORY_TRACKS (per-cat intro/ending keys) + shared warning/befriend text KEYS ({player} placeholder in the text)
 │   │   └── assets.js         # Optional texture override registry
 │   ├── entities/
 │   │   ├── Player.js         # Player (movement, ropes, combat, knockback; animated Seoli + Bomi)
@@ -115,9 +115,12 @@ PreloadScene → TitleScene (MENU) → [SaveSlotScene] → CharacterSelectScene 
   character select never touches an existing save.
 - GameScene ⇄ TravelScene: talk to Owen near a cage → boarding page → ride →
   arrival map (HP/MP carried over both ways)
-- ESC in GameScene opens pause menu (Continue / Character Select / Main Menu);
-  Character Select swaps the active slot's companion in place (same map, the
-  other cat's own progress, no intro replay)
+- One save slot = one cat's story: the cat picked at NEW GAME owns the slot
+  for the whole run (there is no in-run companion swap). Each cat has its own
+  story track, `STORY_TRACKS[catId]` in `src/data/story.js` (`storyTrackFor(id)`):
+  StoryScene plays that cat's intro, the ending plays that cat's ending. The
+  other cat may later appear in a story as an NPC or a boss (BACKLOG S-010).
+- ESC in GameScene opens pause menu (Continue / Main Menu + the language pair)
 - Death → SPACE to respawn at the current region's home map; dying mid-ride
   returns to the departure map
 - Vacuum King defeated → ending sequence → title (demoCleared flag)
@@ -292,8 +295,8 @@ his own pattern code. Details and tuning notes: `docs/BOSS_PATTERNS.md`.
   levelUp (+12 HP, +6 MP, +2 ATK, full heal); expToNext = 30 + level*25.
   Progress persists per character id INSIDE each save slot (a New Game resets
   it; slots never share levels, treats, items or quests).
-  HUD shows Lv + EXP bar + Treats; CharacterSelect shows saved levels only
-  when swapping companions in an existing slot.
+  HUD shows Lv + EXP bar + Treats; CharacterSelect is only reached for a New
+  Game, so both cards always show Lv.1.
 - **Characters**: only `seoli` (fast, wind claws + X gust) and `bomi`
   (high HP/ATK, short-range paws). Canonical definitions and animation frames
   live in `src/data/characters.js`. Boso is the game name, never a playable dog.
@@ -350,6 +353,10 @@ his own pattern code. Details and tuning notes: `docs/BOSS_PATTERNS.md`.
   `{ version: 1, slot, createdAt, updatedAt, playTimeSec, mapId, spawnId, hp,
   storyFlags, bosses: { <id>: { firstDefeatedAt, lastDefeatedAt } },
   characterId, characters: { <charId>: { level, exp, treats, items, quests } } }`.
+  `characterId` is fixed for the slot's life (one cat per run). Slots saved
+  before the story split may also hold a dormant `characters` record of the
+  other cat (from the old pause-menu swap): it is kept, never deleted, and the
+  slot resumes as its `characterId`.
   Global settings (not per slot) live in `boso.settings` (currently `lang`;
   `getSettings()/updateSettings()`). `getFlag/setFlag/getCharacter/
   setCharacter` read and write the ACTIVE slot (set by `startNewGame(slot, cat)`
@@ -450,7 +457,8 @@ the player above the pad, and MAP/BAG provide map/quest details.
   schema create→serialize→parse round-trip, loader rejects wrong version /
   unknown mapId), boss respawn (numeric respawnSec > 0 per boss, STORY.bossRespawn
   text, isBossAlive: never defeated / just defeated / exactly at timer / after
-  timer), boss patterns (known types, weights > 0, cooldowns >= 0, phases sorted
+  timer), story tracks (every playable cat has a `STORY_TRACKS` entry with a
+  non-empty intro and ending, no track for an unknown cat), boss patterns (known types, weights > 0, cooldowns >= 0, phases sorted
   with the first at 1.0 and `roarKey` on the rest, telegraph minimums, summoned
   monsters exist and respect the cap, per-type params, always-ready filler, a
   1000-pick simulation with no stall and no consecutive fieldWide, pulls below
